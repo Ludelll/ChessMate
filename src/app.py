@@ -7,13 +7,17 @@ import io
 import requests
 import matplotlib.pyplot as plt
 from datetime import datetime
+import os
+import shutil
 
 st.set_page_config(page_title="ChessMate", page_icon="♟️", layout="wide")
 
 # ==============================================================================
-# CONFIGURAÇÕES FIXAS
+# CONFIGURAÇÕES
 # ==============================================================================
-STOCKFISH_PATH = r"C:\Users\Inteli\Downloads\stockfish-windows-x86-64-avx2\stockfish\stockfish-windows-x86-64-avx2.exe"
+# Caminho do executavel do Stockfish: variavel de ambiente STOCKFISH_PATH,
+# ou a engine disponivel no PATH do sistema.
+STOCKFISH_PATH = os.environ.get("STOCKFISH_PATH") or shutil.which("stockfish")
 
 # ==============================================================================
 # FUNÇÕES DE SUPORTE
@@ -22,7 +26,7 @@ STOCKFISH_PATH = r"C:\Users\Inteli\Downloads\stockfish-windows-x86-64-avx2\stock
 def pegar_ultimo_pgn(nome_usuario):
     agora = datetime.now()
     url = f"https://api.chess.com/pub/player/{nome_usuario}/games/{agora.year}/{agora.month:02d}"
-    headers = {"User-Agent": "ChessMateBot - contato: seuemail@email.com"}
+    headers = {"User-Agent": "ChessMate (+https://github.com/Ludelll/ChessMate)"}
     
     resposta = requests.get(url, headers=headers)
     if resposta.status_code == 200:
@@ -88,10 +92,17 @@ if btn_analisar:
         
         st.success(f"Partida: **{brancas}** vs **{pretas}** (Você jogou de {nome_cor})")
 
+        if not STOCKFISH_PATH:
+            st.error(
+                "Stockfish não encontrado. Instale a engine e deixe-a no PATH, "
+                "ou aponte a variável de ambiente STOCKFISH_PATH para o executável."
+            )
+            st.stop()
+
         try:
             engine = chess.engine.SimpleEngine.popen_uci(STOCKFISH_PATH)
         except Exception as e:
-            st.error(f"Erro ao carregar o Stockfish: {e}")
+            st.error(f"Erro ao carregar o Stockfish em `{STOCKFISH_PATH}`: {e}")
             st.stop()
 
         # Armazenamento de dados para renderizar no final
